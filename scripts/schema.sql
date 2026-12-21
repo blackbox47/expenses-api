@@ -1,0 +1,61 @@
+CREATE DATABASE IF NOT EXISTS expenses
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE expenses;
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(100) NOT NULL,
+  icon VARCHAR(50) NOT NULL DEFAULT 'grid',
+  color VARCHAR(20) NOT NULL DEFAULT '#7F3DFF',
+  createdAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_categories_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sub_categories (
+  id INT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(100) NOT NULL,
+  categoryId INT NOT NULL,
+  createdAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_sub_categories_category_name (categoryId, name),
+  KEY idx_sub_categories_categoryId (categoryId),
+  CONSTRAINT fk_sub_categories_category
+    FOREIGN KEY (categoryId) REFERENCES categories (id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS expenses (
+  id INT NOT NULL AUTO_INCREMENT,
+  amount DECIMAL(12, 2) NOT NULL,
+  note VARCHAR(255) NULL,
+  spentAt DATETIME NOT NULL,
+  categoryId INT NOT NULL,
+  subCategoryId INT NULL,
+  createdAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_expenses_categoryId (categoryId),
+  KEY idx_expenses_subCategoryId (subCategoryId),
+  KEY idx_expenses_spentAt (spentAt),
+  CONSTRAINT fk_expenses_category
+    FOREIGN KEY (categoryId) REFERENCES categories (id)
+    ON DELETE RESTRICT
+    ON UPDATE CASCADE,
+  CONSTRAINT fk_expenses_sub_category
+    FOREIGN KEY (subCategoryId) REFERENCES sub_categories (id)
+    ON DELETE SET NULL
+    ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  id INT NOT NULL,
+  cycleStartDay TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  updatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
