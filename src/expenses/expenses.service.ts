@@ -397,19 +397,15 @@ export class ExpensesService {
 
     await this.assertCategoryAndSubCategory(nextCategoryId, nextSubCategoryId);
 
-    if (dto.amount !== undefined) {
-      expense.amount = dto.amount.toFixed(2);
-    }
-    if (dto.note !== undefined) {
-      expense.note = dto.note.trim() || null;
-    }
-    if (dto.spentAt !== undefined) {
-      expense.spentAt = new Date(dto.spentAt);
-    }
-    expense.categoryId = nextCategoryId;
-    expense.subCategoryId = nextSubCategoryId ?? null;
-
-    await this.expensesRepository.save(expense);
+    // Write columns directly: `save()` on the entity loaded with its relations would let the
+    // stale `category` / `subCategory` objects override the new foreign keys.
+    await this.expensesRepository.update(id, {
+      amount: dto.amount !== undefined ? dto.amount.toFixed(2) : expense.amount,
+      note: dto.note !== undefined ? dto.note.trim() || null : expense.note,
+      spentAt: dto.spentAt !== undefined ? new Date(dto.spentAt) : expense.spentAt,
+      categoryId: nextCategoryId,
+      subCategoryId: nextSubCategoryId ?? null,
+    });
     return this.findOne(id);
   }
 
