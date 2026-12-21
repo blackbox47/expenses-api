@@ -163,14 +163,15 @@ export class ExpensesService {
     }
 
     // "Month" means the pay cycle (calendar month when cycleStartDay is 1).
-    const { cycleStartDay } = await this.settingsService.get();
+    const rule = await this.settingsService.getCycleRule();
+    const cycleStartDay = rule.startDay;
     const map = new Map<
       number,
       { cycle: ReturnType<typeof getPayCycle>; amount: number; count: number }
     >();
 
     for (const expense of expenses) {
-      const cycle = getPayCycle(new Date(expense.spentAt), cycleStartDay);
+      const cycle = getPayCycle(new Date(expense.spentAt), rule);
       const key = cycle.start.getTime();
       const current = map.get(key) ?? { cycle, amount: 0, count: 0 };
       current.amount += Number(expense.amount);
@@ -248,7 +249,8 @@ export class ExpensesService {
     }
 
     const expenses = await qb.getMany();
-    const { cycleStartDay } = await this.settingsService.get();
+    const rule = await this.settingsService.getCycleRule();
+    const cycleStartDay = rule.startDay;
 
     let total = 0;
     const byCategory = new Map<
@@ -303,7 +305,7 @@ export class ExpensesService {
       sub.count += 1;
       bySubCategory.set(subKey, sub);
 
-      const cycle = getPayCycle(new Date(expense.spentAt), cycleStartDay);
+      const cycle = getPayCycle(new Date(expense.spentAt), rule);
       const cycleKey = cycle.start.getTime();
       const cycleRow = byCycle.get(cycleKey) ?? {
         label: cycle.label,
